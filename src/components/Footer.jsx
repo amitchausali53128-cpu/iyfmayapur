@@ -35,7 +35,7 @@ export default function Footer() {
           {/* Quick links */}
           <div className="flex items-center gap-6 text-sm text-slate-400">
             <Link to="/" className="hover:text-white transition">Courses</Link>
-            <Link to="/dashboard" className="hover:text-white transition">Dashboard</Link>
+            {token && <Link to="/dashboard" className="hover:text-white transition">Dashboard</Link>}
             {isAdmin && <Link to="/admin" className="hover:text-white transition">Admin</Link>}
             <a href={MAIN_SITE_URL} className="hover:text-indigo-400 transition">← Main Site</a>
           </div>

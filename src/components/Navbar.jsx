@@ -10,7 +10,6 @@ const navLinks = [
   { name: 'Courses', path: '/' },
   { name: 'Youth Courses', path: '/youth' },
   { name: 'Vedic Courses', path: '/vedic' },
-  { name: 'My Dashboard', path: '/dashboard' },
 ];
 
 export default function Navbar() {
@@ -61,6 +60,22 @@ export default function Navbar() {
               </Link>
             </li>
           ))}
+
+          {token && (
+            <li>
+             <Link
+                to='/admin'
+                className={`px-3 py-2 rounded text-sm font-semibold transition-all duration-200 ${
+                  isActive('/dashboard')
+                    ? ' text-blue-800 border-y border-indigo-700 border-b-2'
+                    : 'text-black hover:text-white hover:bg-indigo-800'
+                }`}
+              >
+                Dashboard
+              </Link>
+            
+          </li>
+          )}
 
           {token && jwtDecode(token).role === 'admin' && (
             <li>
@@ -140,6 +155,35 @@ export default function Navbar() {
               </Link>
             </li>
           ))}
+
+          {token && <li>
+              <Link
+                to='/dashboard'
+                onClick={() => setMenuOpen(false)}
+                className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                  isActive("/dashboard")
+                    ? 'bg-indigo-600/20 text-indigo-600'
+                    : 'text-black hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                Dashboard
+              </Link>
+            </li>}
+
+            {token && jwtDecode(token).role === 'admin' && <li>
+              <Link
+                to='/admin'
+                onClick={() => setMenuOpen(false)}
+                className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                  isActive("/admin")
+                    ? 'bg-indigo-600/20 text-indigo-600'
+                    : 'text-black hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                Admin Portal
+              </Link>
+            </li>}
+
           <li className="pt-2 border-t border-slate-800 mt-2">
             <a
               href={MAIN_SITE_URL}
