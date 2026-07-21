@@ -64,7 +64,7 @@ export default function Navbar() {
           {token && (
             <li>
              <Link
-                to='/admin'
+                to='/dashboard'
                 className={`px-3 py-2 rounded text-sm font-semibold transition-all duration-200 ${
                   isActive('/dashboard')
                     ? ' text-blue-800 border-y border-indigo-700 border-b-2'
