@@ -10,24 +10,38 @@ export default function Dashboard() {
   const [enrolledList, setEnrolledList] = useState([]);
   const [completedList, setCompletedList] = useState([]);
   const [student, setStudent] = useState(null);
-  const [selectedCertificate, setSelectedCertificate] = useState(null); // Course object for modal
-
-  const token = localStorage.getItem('token') || navigate("/login", { replace: true });
-  if (!token) {
-    window.open("/login", "_self");
-  }
-  const id = jwtDecode(token)?.id;
+  const [selectedCertificate, setSelectedCertificate] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadDashboardData() {
       try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        const decoded = jwtDecode(token);
+        const id = decoded?.id;
+
+        if (!id) {
+          navigate("/login", { replace: true });
+          return;
+        }
+
         // Fetch active student profile
-        const activeStudent = await getStudentById(id).catch((e) => (console.log("Error fetching student:", e), null));
+        const activeStudent = await getStudentById(id).catch((e) => {
+          console.error("Error fetching student:", e);
+          return null;
+        });
+
         setStudent(activeStudent);
 
         const enrollments = activeStudent?.enrollments || [];
         const inProgress = [];
         const completed = [];
+
         const enrolledWithProgress = await Promise.all(
           enrollments.map(async (enrollment) => {
             const courseData = await getCourseById(enrollment.courseId).catch(() => null);
@@ -38,7 +52,7 @@ export default function Dashboard() {
               courseData,
               progress: progressInfo?.progress ?? 0,
               quizPassed: progressInfo?.quizPassed ?? false,
-                completed: progressInfo?.completed ?? enrollment.completed ?? false,
+              completed: progressInfo?.completed ?? enrollment.completed ?? false,
             };
           })
         );
@@ -55,10 +69,24 @@ export default function Dashboard() {
         setCompletedList(completed);
       } catch (err) {
         console.error("Error loading dashboard data:", err);
+      } finally {
+        setLoading(false);
       }
     }
+
     loadDashboardData();
-  }, []);
+  }, [navigate]);
+
+  if (loading) {
+    return (
+      <div className="bg-slate-50 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+          <p className="text-slate-500 text-sm font-medium">Loading student dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-slate-50 min-h-screen pt-8 pb-16">
@@ -110,7 +138,7 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {enrolledList.map(course => (
+                  {enrolledList.map((course) => (
                     <DashboardCourseCard
                       key={course.courseId}
                       course={course.courseData}
@@ -137,7 +165,7 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {completedList.map(course => (
+                  {completedList.map((course) => (
                     <DashboardCourseCard
                       key={course.courseId}
                       course={course.courseData}
@@ -161,7 +189,7 @@ export default function Dashboard() {
       {selectedCertificate && (
         <CertificateModal
           studentName={student?.name || "Student"}
-          courseName={selectedCertificate.title}
+          courseName={selectedCertificate?.title || "Course"}
           completionDate={new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
           onClose={() => setSelectedCertificate(null)}
         />
@@ -177,7 +205,6 @@ function ProfileCard({ student }) {
   const email = student?.email || "student@iyf.com";
   const studentId = student?.id || "stud1";
 
-  // Dynamic initials (e.g. "Hare Krsna" -> "HK")
   const getInitials = (fullName) => {
     if (!fullName) return "ST";
     const parts = fullName.trim().split(/\s+/);
@@ -187,7 +214,6 @@ function ProfileCard({ student }) {
     return fullName.substring(0, 2).toUpperCase();
   };
 
-  //Handle Delete
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
       return;
@@ -202,9 +228,8 @@ function ProfileCard({ student }) {
       if (response.ok) {
         alert("Your account has been deleted successfully.");
         localStorage.removeItem('token');
-        window.location.href = '/register'; // Redirect to register page after deletion
+        window.location.href = '/register';
       } else {
-        
         alert(`Failed to delete account: ${response}`);
       }
     } catch (error) {
@@ -215,7 +240,6 @@ function ProfileCard({ student }) {
 
   return (
     <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col items-center text-center">
-      {/* Avatar Initial Circle */}
       <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-extrabold text-3xl mb-4 border-2 border-indigo-200 shadow-inner">
         {getInitials(name)}
       </div>
@@ -246,9 +270,11 @@ function ProfileCard({ student }) {
       </Link>
 
       <div
-      onClick={handleDelete}
-      className="w-full mt-3 bg-red-100 hover:bg-red-200 text-red-700 font-semibold py-2 px-4 rounded-xl text-xs transition text-center cursor-pointer"
-      >Delete my Account</div>
+        onClick={handleDelete}
+        className="w-full mt-3 bg-red-100 hover:bg-red-200 text-red-700 font-semibold py-2 px-4 rounded-xl text-xs transition text-center cursor-pointer"
+      >
+        Delete my Account
+      </div>
     </div>
   );
 }
@@ -257,29 +283,30 @@ function DashboardCourseCard({ course, progress, isCompleted, onResume, onCertif
   if (!course) return null;
   
   return (
-    <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between h-[340px]">
+    // Changed fixed height h-[340px] to flexible min-h-[360px] h-full to support mobile view layouts
+    <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden flex flex-col justify-between min-h-[360px] h-full">
       <div>
         <div className="relative aspect-video w-full bg-slate-900 overflow-hidden">
           <img
-            src={course.imgUrl}
-            alt={course.title}
+            src={course.imgUrl || "https://via.placeholder.com/300x180"}
+            alt={course.title || "Course"}
             className="w-full h-full object-cover"
           />
           <span className="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-wider">
-            {course.category}
+            {course.category || "General"}
           </span>
         </div>
         <div className="p-4">
-          <h3 className="font-bold text-slate-800 text-sm md:text-base line-clamp-1">
-            {course.title}
+          <h3 className="font-bold text-slate-800 text-sm md:text-base line-clamp-2">
+            {course.title || "Untitled Course"}
           </h3>
           <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-            {course.description}
+            {course.description || "No description provided."}
           </p>
         </div>
       </div>
 
-      <div className="p-4 border-t border-slate-50">
+      <div className="p-4 border-t border-slate-100 mt-auto">
         {!isCompleted ? (
           <div className="space-y-2">
             <div className="flex justify-between items-center text-xs font-semibold text-slate-600">
@@ -294,7 +321,7 @@ function DashboardCourseCard({ course, progress, isCompleted, onResume, onCertif
             </div>
             <button
               onClick={onResume}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg text-xs transition cursor-pointer"
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-lg text-xs transition cursor-pointer"
             >
               Resume Learning
             </button>
@@ -307,13 +334,13 @@ function DashboardCourseCard({ course, progress, isCompleted, onResume, onCertif
             <div className="flex gap-2">
               <button
                 onClick={onCertificate}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-lg text-xs transition flex items-center justify-center gap-1 cursor-pointer"
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1 cursor-pointer"
               >
                 <FaCertificate /> Certificate
               </button>
               <button
                 onClick={onResume}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 rounded-lg text-xs transition cursor-pointer"
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-lg text-xs transition cursor-pointer"
               >
                 Review
               </button>
@@ -377,7 +404,6 @@ function CertificateModal({ studentName, courseName, completionDate, onClose }) 
             </div>
 
             <div className="text-center">
-              {/* Digital Stamp Sign */}
               <div className="text-amber-800 text-lg font-bold font-serif leading-none italic mb-1.5 select-none opacity-80">
                 Sundar Gopal Das
               </div>
