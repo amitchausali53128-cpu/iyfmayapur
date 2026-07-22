@@ -184,6 +184,40 @@ export default function Navbar() {
               </Link>
             </li>}
 
+            <li>
+              {!token ? (<><Link
+                to='/register'
+                onClick={() => setMenuOpen(false)}
+                className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                  isActive("/register")
+                    ? 'bg-indigo-600/20 text-indigo-600'
+                    : 'text-black hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                Register
+              </Link>
+              <Link
+                to='/login'
+                onClick={() => setMenuOpen(false)}
+                className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                  isActive("/login")
+                    ? 'bg-indigo-600/20 text-indigo-600'
+                    : 'text-black hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                Login
+              </Link></>)
+              :(<Link
+                to='/logout'
+                onClick={handleLogout}
+                className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 bg-red-600 text-white hover:bg-red-800`}
+              >
+                Logout
+              </Link>)}
+              
+              
+            </li>
+
           <li className="pt-2 border-t border-slate-800 mt-2">
             <a
               href={MAIN_SITE_URL}
